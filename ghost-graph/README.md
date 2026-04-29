@@ -1,16 +1,79 @@
-# React + Vite
+# ghost-graph
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive dead-code visualizer. Runs [knip](https://knip.dev) on any JS/TS project, scores every file by how "dead" it is, and renders the result as a real-time force-directed bubble graph you can explore and clean up in the browser.
 
-Currently, two official plugins are available:
+## What it does
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Ghost files** (purple, glowing) — fully unreferenced; nothing imports them
+- **Haunted files** (amber) — partially dead; some exports go unused
+- **Clean files** (green) — fully referenced
 
-## React Compiler
+Click any node to open a detail panel showing file size, deadness %, and which specific exports are unused. Ghost files can be **exorcised** (deleted) directly from the UI with a particle animation on removal.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Quick start
 
-## Expanding the ESLint configuration
+```bash
+cd ghost-graph
+npm install
+npm run build        # compile the React frontend
+node cli.js [dir]    # analyze a project (defaults to cwd)
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Or use the bin alias after `npm link`:
+
+```bash
+ghost-hunter [dir]
+```
+
+Opens `http://localhost:3000` automatically.
+
+## Filter controls
+
+The top bar lets you switch between views:
+
+| Filter | Shows |
+|--------|-------|
+| All | Every file |
+| Ghosts | Fully dead files only |
+| Haunted | Files with unused exports |
+| Clean | Fully referenced files |
+
+## Architecture
+
+```
+ghost-graph/
+├── cli.js          # Entry point — runs knip, builds node graph, starts server
+├── server.js       # Express API (/api/graph GET, /api/file DELETE)
+└── src/
+    ├── App.jsx         # Main canvas — ForceGraph2D + filter state
+    ├── Sidebar.jsx     # Node detail panel (stats + exorcise button)
+    ├── StatsBar.jsx    # Filter tabs + live counts
+    ├── Tooltip.jsx     # Hover tooltip
+    └── ParticlePoof.jsx  # Canvas particle animation on node deletion
+```
+
+**How deadness is scored:**
+
+```
+isGhost  (knip flags file as unused)  → deadness = 1.0
+has unusedExports                      → deadness = 0.4
+otherwise                              → deadness = 0.0
+```
+
+**Key dependencies:**
+
+| Package | Role |
+|---------|------|
+| `knip` | Static analysis — finds unused files and exports |
+| `react-force-graph-2d` | Canvas-rendered force simulation |
+| `framer-motion` | Sidebar slide-in and node animations |
+| `express` | Local API server (graph data + file deletion) |
+| `chalk` | Terminal output |
+
+## Security
+
+The delete endpoint (`DELETE /api/file`) validates that the resolved path is inside `projectRoot` before touching the filesystem — path traversal is rejected with a 403.
+
+## Demo mode
+
+If the server is unreachable (e.g. you open `index.html` directly), the app falls back to a built-in demo dataset of 12 files spanning all three states, so the UI is always explorable.

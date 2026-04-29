@@ -12,11 +12,12 @@ import { generateHTML } from './html.js';
 
 program
   .name('cannon')
-  .description('Bundle your codebase into a single LLM-ready context payload')
-  .argument('[dir]', 'Target directory', '.')
-  .option('-o, --output <file>', 'Output HTML file', 'context.html')
-  .option('--no-open', 'Do not auto-open browser')
-  .option('--ignore <patterns...>', 'Additional glob patterns to ignore')
+  .version('1.0.0')
+  .description('Bundle your codebase into a single LLM-ready context payload.\nScans files, counts tokens (cl100k), and opens a copy-ready HTML viewer.')
+  .argument('[dir]', 'Directory to bundle', '.')
+  .option('-o, --output <file>', 'Output HTML file path', 'context.html')
+  .option('--no-open', 'Skip auto-opening the browser')
+  .option('--ignore <patterns...>', 'Extra glob patterns to exclude')
   .action(async (dir, opts) => {
     const targetDir = path.resolve(dir);
     console.log(chalk.bold('\n🔫 Context Cannon\n'));
